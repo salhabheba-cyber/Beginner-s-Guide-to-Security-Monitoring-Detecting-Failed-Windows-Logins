@@ -1,0 +1,94 @@
+Detecting Failed Password Attempts on Windows 11Lab Title: Windows 11 Failed Password Detection with Wazuh.
+
+Project Overview
+This is my first hands-on SOC lab where I built a small security monitoring environment using Wazuh SIEM and a Windows endpoint.
+
+Objective
+Detect and alert when someone enters wrong passwords on Windows 11 using Wazuh SIEM.
+Tools Used
+manager:
+os: Ubuntu 22.04 LTS
+hostname: hiba-soc-VirtualBox
+ip: 192.168.x.xxx
+wazuh_version: 4.8.2
+role: "Wazuh Manager/Indexer/Dashboard"
+    
+agent:
+os: "Microsoft Windows 11 Home
+hostname: hiba-window-11
+status: active
+
+Open Ubuntu Terminal
+ip a (for getting my ip 192.168.x.xxx)
+
+start wazuh
+sudo systemctl start wazuh-manager
+
+check if wazuh is active
+sudo system status wazuh-manager
+
+Check if Windows 11 is Connected to Wazuh
+sudo /var/ossec/bin/agent_control -l
+sudo ss -tulnp | grep 151 
+
+Open Wazuh Dashboard
+1. Open web browser
+2. Go to: http://192.168.x.xxx
+3. Login with Wazuh user and pass
+
+Generate Failed Passwords (On Purpose) on my window:
+1. Press Windows Key + L to lock my computer
+2. Try to login with WRONG password 3 times
+3. Then Login with my correct password
+
+Check Wazuh dashboard for Alerts
+1. I entered to Wazuh Dashboard 
+2. Then Click on "Security Events" in left menu
+3. I Look for these event IDs:
+   - Event ID 4625: Failed Login
+4. I Click on any event to see details
+
+Check from Ubuntu Terminal
+On my Ubuntu terminal, I searched for Windows failed logins:
+sudo grep -i "failed" /var/ossec/logs/alerts/alerts.log | grep -i "windows"
+
+Then Look for specific Windows event IDs
+sudo grep "4625" /var/ossec/logs/alerts/alerts.log
+
+And Count how many failed attempts
+sudo grep -c "4625" /var/ossec/logs/alerts/alerts.log
+
+Findings
+    1. Detection Works: Wazuh successfully detected every wrong password attempt
+    2. Event ID 4625: This is the Windows event for failed logins
+    3. Alert Details: Each alert shows:
+        ◦ Time of attempt
+        ◦ Username that was tried
+        ◦ Source computer 
+        ◦ Failure reason
+
+Why It Works:
+    1. Windows Logs Everything: Windows keeps logs of all login attempts
+    2. Wazuh Agent Watches: The Wazuh agent on Windows reads these logs
+    3. Sends to Manager: Agent sends logs to Ubuntu Wazuh server
+    4. Rules Trigger Alerts: Wazuh has rules that look for "failed login" patterns
+       
+       
+Lessons Learned:
+    1. Windows logs EVERYTHING - even wrong passwords on lock screen!
+    2. Wazuh detects immediately - alerts appear in seconds
+       
+What I Struggled With:
+
+    1. Finding the right logs - had to learn which file has alerts
+    2. Understanding event IDs - 4625
+    3. Filtering results - too much information at first
+       
+What I'd Do Differently Next Time:
+    1. Take more screenshots of each step
+    2. Write down timestamps to verify detection speed
+
+       
+
+
+       
